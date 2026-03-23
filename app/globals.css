@@ -74,3 +74,52 @@ h1, h2, h3, h4, h5, h6 {
 .state-endommagé { background: oklch(93% 0.08 25); color: oklch(40% 0.18 25); }
 .state-absent { background: oklch(90% 0.02 252); color: oklch(42% 0.06 252); }
 
+@keyframes barcode-scan {
+  0%, 100% { transform: translate(-50%, calc(-50% - 28px)); }
+  50% { transform: translate(-50%, calc(-50% + 28px)); }
+}
+
+/* Desktop sidebar nav item states */
+@media (min-width: 1024px) {
+  .nav-item {
+    border-radius: 0.75rem;
+  }
+  .nav-item[data-active="true"] {
+    background: oklch(22% 0.08 252 / 0.08);
+    font-weight: 600;
+  }
+  .nav-item:not([data-active="true"]):hover {
+    background: oklch(22% 0.08 252 / 0.04);
+  }
+}
+
+/* Desktop button hover states */
+@media (min-width: 1024px) {
+  button:not(:disabled):hover,
+  a[class*="tap-target"]:hover {
+    filter: brightness(0.95);
+  }
+}
+
+/* Smoother transitions globally */
+a, button {
+  transition: all 0.15s ease;
+}
+
+/* Desktop: increase input widths on larger screens */
+@media (min-width: 1024px) {
+  input[type="search"],
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  input[type="password"],
+  textarea {
+    font-size: 0.9375rem;
+  }
+}
+
+/* Details chevron rotation */
+details[open] .details-chevron {
+  transform: rotate(180deg);
+}

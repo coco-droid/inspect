@@ -1,5 +1,4 @@
 import Link from "next/link";
-import NavBar from "@/components/NavBar";
 
 const actions = [
   {
@@ -15,10 +14,35 @@ const actions = [
     ),
   },
   {
+    href: "/randomizer",
+    title: "Tirage aléatoire",
+    desc: "Sélectionner des appareils à inspecter au hasard",
+    color: "var(--amber)",
+    textColor: "var(--navy)",
+    icon: (
+      <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+    ),
+  },
+  {
+    href: "/search",
+    title: "Recherche",
+    desc: "Retrouver un appareil par nom, email ou IMEI",
+    color: "oklch(94% 0.04 252)",
+    textColor: "var(--navy)",
+    icon: (
+      <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+        <circle cx="11" cy="11" r="8" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35" />
+      </svg>
+    ),
+  },
+  {
     href: "/enroll",
     title: "Enrôler un appareil",
     desc: "Scanner le QR code et enregistrer les infos du possesseur",
-    color: "var(--amber)",
+    color: "oklch(94% 0.04 252)",
     textColor: "var(--navy)",
     icon: (
       <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -56,8 +80,8 @@ const actions = [
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen" style={{ background: "var(--surface)" }}>
-      <header className="px-6 pt-12 pb-8" style={{ background: "var(--navy)" }}>
-        <div className="max-w-2xl mx-auto">
+      <header className="px-6 pt-12 pb-8 lg:pt-14 lg:pb-10" style={{ background: "var(--navy)" }}>
+        <div className="max-w-7xl mx-auto">
           <div className="flex items-center gap-2 mb-2">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -67,7 +91,7 @@ export default function Home() {
             </span>
           </div>
           <h1
-            className="text-3xl font-bold leading-tight"
+            className="text-3xl lg:text-4xl font-bold leading-tight"
             style={{ color: "#fff", fontFamily: "var(--font-space-grotesk)" }}
           >
             Gestion &amp; Inspection<br />de Tablettes
@@ -78,19 +102,19 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1 px-4 pt-6 pb-28 max-w-2xl mx-auto w-full">
+      <main className="flex-1 px-4 lg:px-8 pt-6 lg:pt-8 pb-6 max-w-7xl mx-auto w-full">
         <p
           className="text-xs font-semibold uppercase tracking-widest mb-4 px-2"
           style={{ color: "var(--text-muted)", fontFamily: "var(--font-space-grotesk)" }}
         >
           Actions rapides
         </p>
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 lg:gap-4">
           {actions.map((a) => (
             <Link
               key={a.href}
               href={a.href}
-              className="flex items-center gap-4 rounded-2xl px-5 py-4 shadow-sm transition-all active:scale-[0.98]"
+              className="flex items-center gap-4 rounded-2xl px-5 py-4 shadow-sm transition-all active:scale-[0.98] hover:shadow-md hover:-translate-y-0.5"
               style={{ background: a.color, color: a.textColor }}
             >
               <span className="shrink-0 opacity-90">{a.icon}</span>
@@ -108,7 +132,6 @@ export default function Home() {
         </div>
       </main>
 
-      <NavBar />
     </div>
   );
 }

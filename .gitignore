@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database (Excel)
+# Remove this line if you want to commit the database to version control
+/data/inspect.xlsx

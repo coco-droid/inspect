@@ -1,24 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { connectDB } from "@/lib/mongodb";
-import Device from "@/lib/models/device";
-import Inspection from "@/lib/models/inspection";
+import { getDevice, updateDevice, getInspections } from "@/lib/localdb";
 
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectDB();
     const { id } = await params;
-    const device = await Device.findOne({ tabId: id });
+    const device = getDevice(id);
     if (!device) {
       return NextResponse.json({ error: "Appareil introuvable" }, { status: 404 });
     }
-    const inspections = await Inspection.find({ deviceTabId: id }).sort({
-      inspectedAt: -1,
-    });
+    const inspections = getInspections({ deviceTabId: id });
     return NextResponse.json({ device, inspections });
-  } catch {
+  } catch (err) {
+    console.error("GET /api/devices/[id] error:", err);
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }
@@ -28,30 +24,25 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await connectDB();
     const { id } = await params;
     const body = await req.json();
 
-    const allowed = ["ownerName", "ownerEmail", "ownerClass", "isEnrolled"];
-    const update: Record<string, unknown> = {};
+    const allowed = ["ownerName", "ownerEmail", "ownerClass", "ownerPhone", "imei", "isEnrolled"] as const;
+    const patch: Record<string, unknown> = {};
     for (const key of allowed) {
-      if (key in body) update[key] = body[key];
+      if (key in body) patch[key] = body[key];
+    }
+    if (body.isEnrolled === true && !patch.enrolledAt) {
+      patch.enrolledAt = new Date().toISOString();
     }
 
-    if (body.isEnrolled === true && !update.enrolledAt) {
-      update.enrolledAt = new Date();
-    }
-
-    const device = await Device.findOneAndUpdate(
-      { tabId: id },
-      { $set: update },
-      { new: true, runValidators: true }
-    );
+    const device = updateDevice(id, patch);
     if (!device) {
       return NextResponse.json({ error: "Appareil introuvable" }, { status: 404 });
     }
     return NextResponse.json({ device });
-  } catch {
+  } catch (err) {
+    console.error("PUT /api/devices/[id] error:", err);
     return NextResponse.json(
       { error: "Erreur lors de la mise à jour" },
       { status: 500 }

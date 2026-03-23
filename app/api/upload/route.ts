@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cloudinary } from "@/lib/cloudinary";
+import { writeFile, mkdir } from "fs/promises";
+import path from "path";
+import { customAlphabet } from "nanoid";
+
+const genName = customAlphabet("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", 16);
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,8 +14,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Aucun fichier fourni" }, { status: 400 });
     }
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/heic"];
-    if (!allowedTypes.includes(file.type)) {
+    const allowedTypes: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/heic": "heic",
+    };
+
+    const ext = allowedTypes[file.type];
+    if (!ext) {
       return NextResponse.json(
         { error: "Type de fichier non autorisé" },
         { status: 400 }
@@ -23,18 +34,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Fichier trop volumineux (max 10 Mo)" }, { status: 400 });
     }
 
+    const uploadDir = path.join(process.cwd(), "public", "devices");
+    await mkdir(uploadDir, { recursive: true });
+
+    const filename = `${genName()}.${ext}`;
+    const filepath = path.join(uploadDir, filename);
+
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const base64 = buffer.toString("base64");
-    const dataUri = `data:${file.type};base64,${base64}`;
+    await writeFile(filepath, Buffer.from(bytes));
 
-    const result = await cloudinary.uploader.upload(dataUri, {
-      folder: "inspect-app",
-      resource_type: "image",
-    });
-
-    return NextResponse.json({ url: result.secure_url, publicId: result.public_id });
+    const url = `/devices/${filename}`;
+    return NextResponse.json({ url });
   } catch {
     return NextResponse.json({ error: "Erreur lors de l'upload" }, { status: 500 });
   }
 }
+

@@ -1,20 +1,15 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { connectDB } from "@/lib/mongodb";
-import Device from "@/lib/models/device";
-import Inspection, { IInspection } from "@/lib/models/inspection";
-import NavBar from "@/components/NavBar";
+import { getDevice, getInspections } from "@/lib/localdb";
 import StatusBadge from "@/components/StatusBadge";
+import { IInspection } from "@/lib/models/inspection";
 
 export const dynamic = "force-dynamic";
 
 async function getData(tabId: string) {
-  await connectDB();
-  const device = await Device.findOne({ tabId }).lean();
+  const device = getDevice(tabId);
   if (!device) return null;
-  const inspections = await Inspection.find({ deviceTabId: tabId })
-    .sort({ inspectedAt: -1 })
-    .lean();
+  const inspections = getInspections({ deviceTabId: tabId });
   return { device, inspections };
 }
 
@@ -123,10 +118,10 @@ export default async function DeviceDetailPage({
   const { device, inspections } = data;
 
   return (
-    <div className="min-h-screen pb-28" style={{ background: "var(--surface)" }}>
+    <div className="min-h-screen" style={{ background: "var(--surface)" }}>
       {/* Header */}
-      <header className="px-6 pt-10 pb-6" style={{ background: "var(--navy)" }}>
-        <div className="max-w-2xl mx-auto">
+      <header className="px-6 pt-10 pb-6 lg:pt-12 lg:pb-8" style={{ background: "var(--navy)" }}>
+        <div className="max-w-5xl mx-auto">
           <Link href="/devices" className="flex items-center gap-2 mb-4 opacity-70 hover:opacity-100 transition-opacity">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -135,9 +130,9 @@ export default async function DeviceDetailPage({
           </Link>
           <p className="font-mono font-bold text-sm mb-1" style={{ color: "var(--amber)" }}>{device.tabId}</p>
           <h1 className="text-2xl font-bold text-white" style={{ fontFamily: "var(--font-space-grotesk)" }}>
-            {device.isEnrolled ? device.ownerName || "Appareil enrôlé" : "Non enrôlé"}
+            {(device.isEnrolled === true || device.isEnrolled as unknown === "TRUE") ? device.ownerName || "Appareil enrôlé" : "Non enrôlé"}
           </h1>
-          {device.isEnrolled && (
+          {(device.isEnrolled === true || device.isEnrolled as unknown === "TRUE") && (
             <p className="text-sm mt-1" style={{ color: "oklch(75% 0.04 252)" }}>
               {device.ownerClass}
               {device.ownerEmail ? ` · ${device.ownerEmail}` : ""}
@@ -146,9 +141,10 @@ export default async function DeviceDetailPage({
         </div>
       </header>
 
-      <main className="px-4 pt-6 max-w-2xl mx-auto space-y-5">
+      <main className="px-4 lg:px-8 pt-6 max-w-5xl mx-auto space-y-5">
+        <div className="lg:grid lg:grid-cols-3 lg:gap-6 space-y-5 lg:space-y-0">
         {/* Device info card */}
-        <div className="rounded-2xl p-5 shadow-sm" style={{ background: "var(--surface-card)", border: "1px solid var(--border)" }}>
+        <div className="lg:col-span-2 rounded-2xl p-5 shadow-sm" style={{ background: "var(--surface-card)", border: "1px solid var(--border)" }}>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold uppercase tracking-wide" style={{ fontFamily: "var(--font-space-grotesk)", color: "var(--text-muted)" }}>
               Informations
@@ -156,23 +152,25 @@ export default async function DeviceDetailPage({
             <span
               className="text-xs font-semibold px-2.5 py-1 rounded-full"
               style={{
-                background: device.isEnrolled ? "oklch(92% 0.08 148)" : "oklch(93% 0.02 252)",
-                color: device.isEnrolled ? "oklch(38% 0.14 148)" : "var(--text-muted)",
+                background: (device.isEnrolled === true || device.isEnrolled as unknown === "TRUE") ? "oklch(92% 0.08 148)" : "oklch(93% 0.02 252)",
+                color: (device.isEnrolled === true || device.isEnrolled as unknown === "TRUE") ? "oklch(38% 0.14 148)" : "var(--text-muted)",
               }}
             >
-              {device.isEnrolled ? "Enrôlé" : "Non enrôlé"}
+              {(device.isEnrolled === true || device.isEnrolled as unknown === "TRUE") ? "Enrôlé" : "Non enrôlé"}
             </span>
           </div>
           <dl className="space-y-2">
             {[
               { label: "ID", value: device.tabId, mono: true },
-              { label: "Créé le", value: formatDate(device.createdAt as Date) },
-              ...(device.isEnrolled
+              { label: "Créé le", value: formatDate(device.createdAt) },
+              ...(device.isEnrolled === true || device.isEnrolled as unknown === "TRUE"
                 ? [
                     { label: "Propriétaire", value: device.ownerName },
                     { label: "Email", value: device.ownerEmail || "—" },
+                    { label: "Téléphone", value: (device as typeof device & { ownerPhone?: string }).ownerPhone || "—" },
                     { label: "Classe", value: device.ownerClass },
-                    { label: "Enrôlé le", value: device.enrolledAt ? formatDate(device.enrolledAt as Date) : "—" },
+                    { label: "IMEI", value: device.imei || "—", mono: true },
+                    { label: "Enrôlé le", value: device.enrolledAt ? formatDate(device.enrolledAt) : "—" },
                   ]
                 : []),
             ].map(({ label, value, mono }) => (
@@ -187,10 +185,10 @@ export default async function DeviceDetailPage({
         </div>
 
         {/* Actions */}
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 lg:self-start">
           <Link
             href={`/inspect/${device.tabId}`}
-            className="flex-1 flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-white text-sm tap-target"
+            className="flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-white text-sm tap-target hover:opacity-90 transition-opacity"
             style={{ background: "var(--navy)", fontFamily: "var(--font-space-grotesk)" }}
           >
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -199,15 +197,16 @@ export default async function DeviceDetailPage({
             Inspecter
           </Link>
           <Link
-            href={`/enroll`}
-            className="flex-1 flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm tap-target"
+            href={`/devices/${device.tabId}/edit`}
+            className="flex items-center justify-center gap-2 rounded-2xl py-3 font-semibold text-sm tap-target hover:opacity-90 transition-opacity"
             style={{ background: "oklch(93% 0.04 252)", color: "var(--navy)", fontFamily: "var(--font-space-grotesk)" }}
           >
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
             </svg>
-            {device.isEnrolled ? "Modifier" : "Enrôler"}
+            {(device.isEnrolled === true || device.isEnrolled as unknown === "TRUE") ? "Modifier" : "Enrôler"}
           </Link>
+        </div>
         </div>
 
         {/* Inspection history */}
@@ -224,14 +223,13 @@ export default async function DeviceDetailPage({
           ) : (
             <div className="space-y-3">
               {inspections.map((insp) => (
-                <InspectionCard key={String(insp._id)} insp={insp as IInspection & { _id: unknown }} />
+                <InspectionCard key={String(insp._id)} insp={insp as unknown as IInspection & { _id: unknown }} />
               ))}
             </div>
           )}
         </section>
       </main>
 
-      <NavBar />
     </div>
   );
 }

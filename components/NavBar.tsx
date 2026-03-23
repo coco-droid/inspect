@@ -13,6 +13,16 @@ const nav = [
     ),
   },
   {
+    href: "/search",
+    label: "Recherche",
+    icon: (
+      <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <circle cx="11" cy="11" r="8" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35" />
+      </svg>
+    ),
+  },
+  {
     href: "/inspect",
     label: "Inspecter",
     icon: (
@@ -22,11 +32,11 @@ const nav = [
     ),
   },
   {
-    href: "/enroll",
-    label: "Enrôler",
+    href: "/randomizer",
+    label: "Tirage",
     icon: (
       <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
       </svg>
     ),
   },
@@ -39,16 +49,6 @@ const nav = [
       </svg>
     ),
   },
-  {
-    href: "/admin",
-    label: "Admin",
-    icon: (
-      <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
-    ),
-  },
 ];
 
 export default function NavBar() {
@@ -56,20 +56,45 @@ export default function NavBar() {
 
   return (
     <nav
-      className="no-print fixed bottom-0 left-0 right-0 z-50 border-t"
+      className="no-print fixed bottom-0 left-0 right-0 z-50 border-t
+                 lg:top-0 lg:bottom-auto lg:right-auto lg:h-screen lg:w-64
+                 lg:border-t-0 lg:border-r lg:flex lg:flex-col"
       style={{
         background: "var(--surface-card)",
         borderColor: "var(--border)",
       }}
     >
-      <div className="flex items-stretch justify-around max-w-2xl mx-auto">
+      {/* Desktop brand — hidden on mobile */}
+      <div
+        className="hidden lg:flex items-center gap-3 px-5 py-5 border-b shrink-0"
+        style={{ borderColor: "var(--border)" }}
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        <span
+          className="font-bold text-sm tracking-wide"
+          style={{ color: "var(--navy)", fontFamily: "var(--font-space-grotesk)" }}
+        >
+          TabInspect
+        </span>
+      </div>
+
+      {/* Nav items */}
+      <div
+        className="flex items-stretch justify-around max-w-2xl mx-auto
+                   lg:flex-col lg:max-w-none lg:mx-0 lg:p-3 lg:gap-1
+                   lg:justify-start lg:items-stretch lg:flex-1 lg:overflow-y-auto"
+      >
         {nav.map(({ href, label, icon }) => {
           const active = pathname === href || (href !== "/" && pathname.startsWith(href));
           return (
             <Link
               key={href}
               href={href}
-              className="flex flex-1 flex-col items-center justify-center gap-1 py-3 text-xs font-medium transition-colors tap-target"
+              data-active={active}
+              className="nav-item flex flex-1 flex-col items-center justify-center gap-1 py-3 text-xs font-medium transition-colors tap-target
+                         lg:flex-none lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:rounded-xl lg:text-sm lg:justify-start lg:w-full"
               style={{
                 color: active ? "var(--navy)" : "var(--text-muted)",
                 fontFamily: "var(--font-dm-sans)",
@@ -89,8 +114,9 @@ export default function NavBar() {
           );
         })}
       </div>
-      {/* iOS safe area */}
-      <div className="h-[env(safe-area-inset-bottom)]" />
+
+      {/* iOS safe area — not needed on desktop */}
+      <div className="h-[env(safe-area-inset-bottom)] lg:hidden" />
     </nav>
   );
 }

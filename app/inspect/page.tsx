@@ -2,7 +2,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import NavBar from "@/components/NavBar";
 import toast, { Toaster } from "react-hot-toast";
 import dynamic from "next/dynamic";
 
@@ -45,12 +44,12 @@ export default function InspectPage() {
   }
 
   return (
-    <div className="min-h-screen pb-28" style={{ background: "var(--surface)" }}>
+    <div className="min-h-screen" style={{ background: "var(--surface)" }}>
       <Toaster position="top-center" />
 
       {/* Header */}
-      <header className="px-6 pt-10 pb-6" style={{ background: "var(--navy)" }}>
-        <div className="max-w-2xl mx-auto">
+      <header className="px-6 pt-10 pb-6 lg:pt-12 lg:pb-8" style={{ background: "var(--navy)" }}>
+        <div className="max-w-5xl mx-auto">
           <Link href="/" className="flex items-center gap-2 mb-4 opacity-70 hover:opacity-100 transition-opacity">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -66,7 +65,7 @@ export default function InspectPage() {
         </div>
       </header>
 
-      <main className="px-4 pt-6 max-w-2xl mx-auto space-y-5">
+      <main className="px-4 lg:px-8 pt-6 max-w-5xl mx-auto space-y-5 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
         <section className="rounded-2xl p-5 shadow-sm" style={{ background: "var(--surface-card)", border: "1px solid var(--border)" }}>
           <h2 className="text-base font-bold mb-4" style={{ fontFamily: "var(--font-space-grotesk)", color: "var(--navy)" }}>
             Scanner le QR code
@@ -107,7 +106,6 @@ export default function InspectPage() {
         </section>
       </main>
 
-      <NavBar />
     </div>
   );
 }

@@ -2,7 +2,6 @@
 import { useState, useRef, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import NavBar from "@/components/NavBar";
 import toast, { Toaster } from "react-hot-toast";
 
 type ComponentState = "bon" | "endommagé" | "absent";
@@ -289,12 +288,12 @@ export default function InspectFormPage({
   );
 
   return (
-    <div className="min-h-screen pb-36" style={{ background: "var(--surface)" }}>
+    <div className="min-h-screen" style={{ background: "var(--surface)" }}>
       <Toaster position="top-center" />
 
       {/* Header */}
-      <header className="px-6 pt-10 pb-6" style={{ background: "var(--navy)" }}>
-        <div className="max-w-2xl mx-auto">
+      <header className="px-6 pt-10 pb-6 lg:pt-12 lg:pb-8" style={{ background: "var(--navy)" }}>
+        <div className="max-w-5xl mx-auto">
           <Link href="/inspect" className="flex items-center gap-2 mb-4 opacity-70 hover:opacity-100 transition-opacity">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -308,7 +307,7 @@ export default function InspectFormPage({
         </div>
       </header>
 
-      <main className="px-4 pt-6 max-w-2xl mx-auto space-y-4">
+      <main className="px-4 lg:px-8 pt-6 max-w-5xl mx-auto space-y-4">
         {/* Inspector name */}
         <div className="rounded-2xl p-5 shadow-sm" style={{ background: "var(--surface-card)", border: "1px solid var(--border)" }}>
           <label className="block text-sm font-bold mb-2" style={{ color: "var(--navy)", fontFamily: "var(--font-space-grotesk)" }}>
@@ -324,6 +323,7 @@ export default function InspectFormPage({
           />
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Screen */}
         <ComponentCard title="Écran" icon={iconScreen} check={form.screen} onChange={(v) => update("screen", v)} />
 
@@ -380,6 +380,7 @@ export default function InspectFormPage({
 
         {/* Pouch */}
         <OptionalComponentCard title="Pochette de protection" icon={iconPouch} component={form.pouch} onChange={(v) => update("pouch", v)} />
+        </div>
 
         {/* Overall state */}
         <div className="rounded-2xl p-4 shadow-sm" style={{ background: "var(--surface-card)", border: "1px solid var(--border)" }}>
@@ -497,8 +498,6 @@ export default function InspectFormPage({
           {saving ? "Enregistrement…" : "Valider l'inspection"}
         </button>
       </main>
-
-      <NavBar />
     </div>
   );
 }

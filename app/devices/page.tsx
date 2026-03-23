@@ -1,9 +1,6 @@
 import Link from "next/link";
-import { connectDB } from "@/lib/mongodb";
-import Device from "@/lib/models/device";
-import NavBar from "@/components/NavBar";
+import { getDevices, countInspections } from "@/lib/localdb";
 import StatusBadge from "@/components/StatusBadge";
-import Inspection from "@/lib/models/inspection";
 
 interface DeviceWithCount {
   _id: string;
@@ -12,33 +9,24 @@ interface DeviceWithCount {
   ownerName: string;
   ownerEmail: string;
   ownerClass: string;
-  createdAt: Date;
-  enrolledAt?: Date;
+  createdAt: Date | string;
+  enrolledAt?: Date | string;
   inspectionCount: number;
 }
 
-async function getDevices(): Promise<DeviceWithCount[]> {
-  await connectDB();
-  const devices = await Device.find({}).sort({ createdAt: -1 }).lean();
-
-  // Count inspections per device
+async function getDevicesWithCount(): Promise<DeviceWithCount[]> {
+  const devices = getDevices();
   const tabIds = devices.map((d) => d.tabId);
-  const counts = await Inspection.aggregate([
-    { $match: { deviceTabId: { $in: tabIds } } },
-    { $group: { _id: "$deviceTabId", count: { $sum: 1 } } },
-  ]);
-  const countMap: Record<string, number> = {};
-  for (const c of counts) countMap[c._id] = c.count;
-
+  const countMap = countInspections(tabIds);
   return devices.map((d) => ({
-    _id: String(d._id),
+    _id: d._id,
     tabId: d.tabId,
-    isEnrolled: d.isEnrolled,
+    isEnrolled: d.isEnrolled === true || d.isEnrolled as unknown === "TRUE",
     ownerName: d.ownerName,
     ownerEmail: d.ownerEmail,
     ownerClass: d.ownerClass,
-    createdAt: d.createdAt as Date,
-    enrolledAt: d.enrolledAt as Date | undefined,
+    createdAt: d.createdAt,
+    enrolledAt: d.enrolledAt,
     inspectionCount: countMap[d.tabId] ?? 0,
   }));
 }
@@ -46,15 +34,15 @@ async function getDevices(): Promise<DeviceWithCount[]> {
 export const dynamic = "force-dynamic";
 
 export default async function DevicesPage() {
-  const devices = await getDevices();
+  const devices = await getDevicesWithCount();
   const enrolled = devices.filter((d) => d.isEnrolled);
   const unenrolled = devices.filter((d) => !d.isEnrolled);
 
   return (
-    <div className="min-h-screen pb-28" style={{ background: "var(--surface)" }}>
+    <div className="min-h-screen" style={{ background: "var(--surface)" }}>
       {/* Header */}
-      <header className="px-6 pt-10 pb-6" style={{ background: "var(--navy)" }}>
-        <div className="max-w-2xl mx-auto">
+      <header className="px-6 pt-10 pb-6 lg:pt-12 lg:pb-8" style={{ background: "var(--navy)" }}>
+        <div className="max-w-5xl mx-auto">
           <Link href="/" className="flex items-center gap-2 mb-4 opacity-70 hover:opacity-100 transition-opacity">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -72,18 +60,18 @@ export default async function DevicesPage() {
         </div>
       </header>
 
-      <main className="px-4 pt-6 max-w-2xl mx-auto space-y-6">
+      <main className="px-4 lg:px-8 pt-6 max-w-5xl mx-auto space-y-6">
         {enrolled.length > 0 && (
           <section>
             <p className="text-xs font-semibold uppercase tracking-widest mb-3 px-1" style={{ color: "var(--text-muted)", fontFamily: "var(--font-space-grotesk)" }}>
               Enrôlés ({enrolled.length})
             </p>
-            <div className="space-y-2">
+            <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
               {enrolled.map((d) => (
                 <Link
                   key={d._id}
                   href={`/devices/${d.tabId}`}
-                  className="flex items-center gap-3 rounded-2xl px-4 py-3.5 shadow-sm transition-all active:scale-[0.98]"
+                  className="flex items-center gap-3 rounded-2xl px-4 py-3.5 shadow-sm transition-all active:scale-[0.98] hover:shadow-md hover:-translate-y-0.5"
                   style={{ background: "var(--surface-card)", border: "1px solid var(--border)" }}
                 >
                   <div
@@ -120,12 +108,12 @@ export default async function DevicesPage() {
             <p className="text-xs font-semibold uppercase tracking-widest mb-3 px-1" style={{ color: "var(--text-muted)", fontFamily: "var(--font-space-grotesk)" }}>
               Non enrôlés ({unenrolled.length})
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
               {unenrolled.map((d) => (
                 <Link
                   key={d._id}
                   href={`/devices/${d.tabId}`}
-                  className="flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all active:scale-[0.97]"
+                  className="flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-all active:scale-[0.97] hover:shadow-sm hover:-translate-y-0.5"
                   style={{ background: "oklch(93% 0.02 252)", border: "1px solid var(--border)" }}
                 >
                   <p className="font-mono font-semibold text-xs" style={{ color: "var(--navy)" }}>{d.tabId}</p>
@@ -150,7 +138,6 @@ export default async function DevicesPage() {
         )}
       </main>
 
-      <NavBar />
     </div>
   );
 }

@@ -1,11 +1,11 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import NavBar from "@/components/NavBar";
 import toast, { Toaster } from "react-hot-toast";
 import dynamic from "next/dynamic";
 
 const QrScanner = dynamic(() => import("@/components/QrScanner"), { ssr: false });
+const BarcodeScanner = dynamic(() => import("@/components/BarcodeScanner"), { ssr: false });
 
 type Step = "scan" | "form" | "done";
 
@@ -20,9 +20,10 @@ interface DeviceData {
 export default function EnrollPage() {
   const [step, setStep] = useState<Step>("scan");
   const [device, setDevice] = useState<DeviceData | null>(null);
-  const [form, setForm] = useState({ ownerName: "", ownerEmail: "", ownerClass: "" });
+  const [form, setForm] = useState({ ownerName: "", ownerEmail: "", ownerClass: "", ownerPhone: "", imei: "" });
   const [saving, setSaving] = useState(false);
   const [scanned, setScanned] = useState<string>("");
+  const [showImeiScanner, setShowImeiScanner] = useState(false);
 
   // Allow manual ID entry as fallback
   const [manualId, setManualId] = useState("");
@@ -47,6 +48,8 @@ export default function EnrollPage() {
         ownerName: d.ownerName ?? "",
         ownerEmail: d.ownerEmail ?? "",
         ownerClass: d.ownerClass ?? "",
+        ownerPhone: (d as DeviceData & { ownerPhone?: string }).ownerPhone ?? "",
+        imei: (d as DeviceData & { imei?: string }).imei ?? "",
       });
       setStep("form");
     } catch {
@@ -85,16 +88,16 @@ export default function EnrollPage() {
     setDevice(null);
     setScanned("");
     setManualId("");
-    setForm({ ownerName: "", ownerEmail: "", ownerClass: "" });
+    setForm({ ownerName: "", ownerEmail: "", ownerClass: "", ownerPhone: "", imei: "" });
   }
 
   return (
-    <div className="min-h-screen pb-28" style={{ background: "var(--surface)" }}>
+    <div className="min-h-screen" style={{ background: "var(--surface)" }}>
       <Toaster position="top-center" />
 
       {/* Header */}
-      <header className="px-6 pt-10 pb-6" style={{ background: "var(--navy)" }}>
-        <div className="max-w-2xl mx-auto">
+      <header className="px-6 pt-10 pb-6 lg:pt-12 lg:pb-8" style={{ background: "var(--navy)" }}>
+        <div className="max-w-5xl mx-auto">
           <Link href="/" className="flex items-center gap-2 mb-4 opacity-70 hover:opacity-100 transition-opacity">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#fff" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -127,7 +130,7 @@ export default function EnrollPage() {
         </div>
       </header>
 
-      <main className="px-4 pt-6 max-w-2xl mx-auto">
+      <main className="px-4 lg:px-8 pt-6 max-w-5xl mx-auto">
         {/* STEP 1: Scan */}
         {step === "scan" && (
           <div className="space-y-5">
@@ -193,6 +196,7 @@ export default function EnrollPage() {
                 { label: "Nom complet *", key: "ownerName", placeholder: "Ex: Jean Dupont", type: "text" },
                 { label: "Email", key: "ownerEmail", placeholder: "jean.dupont@lycee.fr", type: "email" },
                 { label: "Classe *", key: "ownerClass", placeholder: "Ex: 3ème A, Terminale B…", type: "text" },
+                { label: "Téléphone", key: "ownerPhone", placeholder: "Ex: 06 12 34 56 78", type: "tel" },
               ].map(({ label, key, placeholder, type }) => (
                 <div key={key}>
                   <label className="block text-sm font-semibold mb-1.5" style={{ color: "var(--text-primary)" }}>
@@ -208,6 +212,48 @@ export default function EnrollPage() {
                   />
                 </div>
               ))}
+
+              {/* IMEI field with barcode scanner */}
+              <div>
+                <label className="block text-sm font-semibold mb-1.5" style={{ color: "var(--text-primary)" }}>
+                  IMEI
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={form.imei}
+                    onChange={(e) => setForm((f) => ({ ...f, imei: e.target.value }))}
+                    placeholder="Ex: 123456789012345"
+                    className="flex-1 rounded-xl border px-4 py-3 text-sm font-mono outline-none focus:ring-2 transition-all tap-target"
+                    style={{ borderColor: "var(--border)", color: "var(--text-primary)", background: "var(--surface)" }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowImeiScanner((v) => !v)}
+                    className="rounded-xl px-3 py-3 flex items-center justify-center tap-target transition-colors"
+                    style={{
+                      background: showImeiScanner ? "var(--navy)" : "oklch(93% 0.04 252)",
+                      color: showImeiScanner ? "#fff" : "var(--navy)",
+                    }}
+                    title="Scanner le code-barres IMEI"
+                  >
+                    <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h1M4 10h1M4 14h1M4 18h1M8 4v16M16 4v16M20 6h-1M20 10h-1M20 14h-1M20 18h-1" />
+                    </svg>
+                  </button>
+                </div>
+                {showImeiScanner && (
+                  <div className="mt-3">
+                    <BarcodeScanner
+                      onScan={(value) => {
+                        setForm((f) => ({ ...f, imei: value }));
+                        setShowImeiScanner(false);
+                      }}
+                      onClose={() => setShowImeiScanner(false)}
+                    />
+                  </div>
+                )}
+              </div>
             </section>
 
             <div className="flex gap-3">
@@ -268,7 +314,6 @@ export default function EnrollPage() {
         )}
       </main>
 
-      <NavBar />
     </div>
   );
 }

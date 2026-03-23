@@ -1,20 +1,20 @@
-import mongoose, { Schema, Document, Model } from "mongoose";
-
+// Plain interfaces — no longer a Mongoose model (using local Excel DB).
 export type ComponentState = "bon" | "endommagé" | "absent";
 export type OverallState = "bon" | "moyen" | "mauvais";
 
-interface ComponentCheck {
+export interface ComponentCheck {
   state: ComponentState;
   notes: string;
 }
 
-interface OptionalComponent {
+export interface OptionalComponent {
   present: boolean;
   state: ComponentState;
   notes: string;
 }
 
-export interface IInspection extends Document {
+export interface IInspection {
+  _id: string;
   deviceTabId: string;
   inspectorName: string;
   inspectedAt: Date;
@@ -28,72 +28,5 @@ export interface IInspection extends Document {
   overallState: OverallState;
   globalNotes: string;
   images: string[];
+  createdAt: Date;
 }
-
-const ComponentCheckSchema = new Schema<ComponentCheck>(
-  {
-    state: {
-      type: String,
-      enum: ["bon", "endommagé", "absent"],
-      default: "bon",
-    },
-    notes: { type: String, default: "" },
-  },
-  { _id: false }
-);
-
-const OptionalComponentSchema = new Schema<OptionalComponent>(
-  {
-    present: { type: Boolean, default: true },
-    state: {
-      type: String,
-      enum: ["bon", "endommagé", "absent"],
-      default: "bon",
-    },
-    notes: { type: String, default: "" },
-  },
-  { _id: false }
-);
-
-const InspectionSchema = new Schema<IInspection>(
-  {
-    deviceTabId: { type: String, required: true, index: true },
-    inspectorName: { type: String, required: true },
-    inspectedAt: { type: Date, default: () => new Date() },
-    screen: { type: ComponentCheckSchema, default: () => ({}) },
-    usbPort: { type: ComponentCheckSchema, default: () => ({}) },
-    buttons: { type: ComponentCheckSchema, default: () => ({}) },
-    battery: {
-      type: new Schema(
-        {
-          level: { type: String, default: "inconnu" },
-          state: {
-            type: String,
-            enum: ["bon", "endommagé", "absent"],
-            default: "bon",
-          },
-          notes: { type: String, default: "" },
-        },
-        { _id: false }
-      ),
-      default: () => ({}),
-    },
-    casing: { type: ComponentCheckSchema, default: () => ({}) },
-    charger: { type: OptionalComponentSchema, default: () => ({}) },
-    pouch: { type: OptionalComponentSchema, default: () => ({}) },
-    overallState: {
-      type: String,
-      enum: ["bon", "moyen", "mauvais"],
-      default: "bon",
-    },
-    globalNotes: { type: String, default: "" },
-    images: [{ type: String }],
-  },
-  { timestamps: true }
-);
-
-const Inspection: Model<IInspection> =
-  mongoose.models.Inspection ??
-  mongoose.model<IInspection>("Inspection", InspectionSchema);
-
-export default Inspection;
